@@ -26,6 +26,11 @@ _MAX_TOKENS_MAP: dict[str, int] = {
     "anthropic/claude-haiku-3-5-20241022": 200_000,
     "anthropic/claude-3-5-sonnet-20241022": 200_000,
     "anthropic/claude-3-opus-20240229": 200_000,
+    # Vertex AI (Claude via Google Cloud)
+    "vertex_ai/claude-opus-4-6": 200_000,
+    "vertex_ai/claude-sonnet-4-5-20250929": 200_000,
+    "vertex_ai/claude-haiku-3-5-20241022": 200_000,
+    # HuggingFace Router
     "huggingface/fireworks-ai/MiniMaxAI/MiniMax-M2.5": 200_000,
     "huggingface/novita/minimax/minimax-m2.1": 196_608,
     "huggingface/novita/moonshotai/kimi-k2.5": 262_144,
