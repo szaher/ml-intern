@@ -64,6 +64,7 @@ def _is_valid_model_id(model_id: str) -> bool:
       • huggingface/<provider>/<org>/<model>  (HF router)
       • anthropic/<model>
       • openai/<model>
+      • vertex_ai/<model>  (Claude via Google Cloud Vertex AI)
     Actual availability is verified by the provider when the first call
     is made; we don't want to maintain a hardcoded allowlist.
     """
@@ -73,7 +74,7 @@ def _is_valid_model_id(model_id: str) -> bool:
         # needs provider + org + model → at least 3 slashes after the prefix
         parts = model_id.split("/")
         return len(parts) >= 4 and all(parts)
-    if model_id.startswith(("anthropic/", "openai/")):
+    if model_id.startswith(("anthropic/", "openai/", "vertex_ai/")):
         parts = model_id.split("/", 1)
         return len(parts) == 2 and bool(parts[1])
     return False
@@ -710,7 +711,8 @@ def _handle_slash_command(
                 "Expected one of:\n"
                 "  • huggingface/<provider>/<org>/<model>\n"
                 "  • anthropic/<model>\n"
-                "  • openai/<model>"
+                "  • openai/<model>\n"
+                "  • vertex_ai/<model>"
             )
             return None
         session = session_holder[0] if session_holder else None
