@@ -60,6 +60,21 @@ class TestVertexStartupValidation:
         if result is not None:
             assert "google-cloud-aiplatform" in result
 
+    @patch.dict(os.environ, {"ANTHROPIC_VERTEX_PROJECT_ID": "my-project", "CLOUD_ML_REGION": "us-east5"}, clear=True)
+    def test_alternative_env_vars_accepted(self):
+        from agent.main import _check_vertex_ai_ready
+        result = _check_vertex_ai_ready("vertex_ai/claude-opus-4-6")
+        if result is not None:
+            assert "google-cloud-aiplatform" in result
+        assert os.environ.get("VERTEX_PROJECT") == "my-project"
+        assert os.environ.get("VERTEX_LOCATION") == "us-east5"
+
+    @patch.dict(os.environ, {"VERTEX_PROJECT": "canonical", "ANTHROPIC_VERTEX_PROJECT_ID": "alt"}, clear=True)
+    def test_canonical_env_vars_take_precedence(self):
+        from agent.main import _check_vertex_ai_ready, _resolve_vertex_env
+        _resolve_vertex_env()
+        assert os.environ.get("VERTEX_PROJECT") == "canonical"
+
 
 class TestVertexTokenMap:
     def test_vertex_opus_context_window(self):

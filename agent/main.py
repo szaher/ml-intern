@@ -81,10 +81,34 @@ def _is_valid_model_id(model_id: str) -> bool:
     return False
 
 
+def _resolve_vertex_env() -> None:
+    """Set VERTEX_PROJECT/VERTEX_LOCATION from common alternative env vars if unset.
+
+    LiteLLM reads VERTEX_PROJECT and VERTEX_LOCATION. Many GCP setups use
+    different names (ANTHROPIC_VERTEX_PROJECT_ID, CLOUD_ML_REGION, etc.),
+    so we bridge the gap here.
+    """
+    if not os.environ.get("VERTEX_PROJECT"):
+        for alt in ("ANTHROPIC_VERTEX_PROJECT_ID", "VERTEXAI_PROJECT", "GOOGLE_CLOUD_PROJECT"):
+            val = os.environ.get(alt)
+            if val:
+                os.environ["VERTEX_PROJECT"] = val
+                break
+
+    if not os.environ.get("VERTEX_LOCATION"):
+        for alt in ("CLOUD_ML_REGION", "VERTEXAI_LOCATION", "GOOGLE_CLOUD_REGION"):
+            val = os.environ.get(alt)
+            if val:
+                os.environ["VERTEX_LOCATION"] = val
+                break
+
+
 def _check_vertex_ai_ready(model_name: str) -> str | None:
     """Check Vertex AI prerequisites. Returns an error message or None if ready."""
     if not model_name.startswith("vertex_ai/"):
         return None
+
+    _resolve_vertex_env()
 
     missing = []
     if not os.environ.get("VERTEX_PROJECT"):
@@ -97,7 +121,8 @@ def _check_vertex_ai_ready(model_name: str) -> str | None:
             f"variables are not set: {', '.join(missing)}\n"
             f"Set them in your .env file or shell:\n"
             f"  export VERTEX_PROJECT=my-gcp-project\n"
-            f"  export VERTEX_LOCATION=us-east5"
+            f"  export VERTEX_LOCATION=us-east5\n"
+            f"Also accepted: ANTHROPIC_VERTEX_PROJECT_ID, CLOUD_ML_REGION"
         )
 
     try:
