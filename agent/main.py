@@ -81,6 +81,37 @@ def _is_valid_model_id(model_id: str) -> bool:
     return False
 
 
+def _check_vertex_ai_ready(model_name: str) -> str | None:
+    """Check Vertex AI prerequisites. Returns an error message or None if ready."""
+    if not model_name.startswith("vertex_ai/"):
+        return None
+
+    missing = []
+    if not os.environ.get("VERTEX_PROJECT"):
+        missing.append("VERTEX_PROJECT")
+    if not os.environ.get("VERTEX_LOCATION"):
+        missing.append("VERTEX_LOCATION")
+    if missing:
+        return (
+            f"Vertex AI model selected ({model_name}) but required environment "
+            f"variables are not set: {', '.join(missing)}\n"
+            f"Set them in your .env file or shell:\n"
+            f"  export VERTEX_PROJECT=my-gcp-project\n"
+            f"  export VERTEX_LOCATION=us-east5"
+        )
+
+    try:
+        import google.cloud.aiplatform  # noqa: F401
+    except ImportError:
+        return (
+            f"Vertex AI model selected ({model_name}) but google-cloud-aiplatform "
+            f"is not installed.\n"
+            f"Install it with: uv pip install -e \".[vertex]\" or pip install -e \".[vertex]\""
+        )
+
+    return None
+
+
 def _safe_get_args(arguments: dict) -> dict:
     """Safely extract args dict from arguments, handling cases where LLM passes string."""
     args = arguments.get("args", {})
@@ -716,6 +747,10 @@ def _handle_slash_command(
                 "  • vertex_ai/<model>"
             )
             return None
+        vertex_err = _check_vertex_ai_ready(arg)
+        if vertex_err:
+            print(f"ERROR: {vertex_err}")
+            return None
         session = session_holder[0] if session_holder else None
         if session:
             session.update_model(arg)
@@ -779,6 +814,11 @@ async def main():
     # Start agent loop in background
     config_path = Path(__file__).parent.parent / "configs" / "main_agent_config.json"
     config = load_config(config_path)
+
+    vertex_err = _check_vertex_ai_ready(config.model_name)
+    if vertex_err:
+        print(f"ERROR: {vertex_err}", file=sys.stderr)
+        sys.exit(1)
 
     # Create tool router with local mode
     tool_router = ToolRouter(config.mcpServers, hf_token=hf_token, local_mode=True)
@@ -931,6 +971,11 @@ async def headless_main(
 
     if max_iterations is not None:
         config.max_iterations = max_iterations
+
+    vertex_err = _check_vertex_ai_ready(config.model_name)
+    if vertex_err:
+        print(f"ERROR: {vertex_err}", file=sys.stderr)
+        sys.exit(1)
 
     print(f"Model: {config.model_name}", file=sys.stderr)
     print(f"Max iterations: {config.max_iterations}", file=sys.stderr)

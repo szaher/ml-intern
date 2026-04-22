@@ -1,5 +1,6 @@
 import os
 import pytest
+from unittest.mock import patch
 
 from agent.main import _is_valid_model_id
 
@@ -28,3 +29,33 @@ class TestVertexModelValidation:
 
     def test_existing_openai_still_valid(self):
         assert _is_valid_model_id("openai/gpt-4") is True
+
+
+class TestVertexStartupValidation:
+    def test_non_vertex_model_skips_check(self):
+        from agent.main import _check_vertex_ai_ready
+        assert _check_vertex_ai_ready("anthropic/claude-opus-4-6") is None
+
+    @patch.dict(os.environ, {}, clear=True)
+    def test_missing_vertex_project(self):
+        from agent.main import _check_vertex_ai_ready
+        os.environ.pop("VERTEX_PROJECT", None)
+        os.environ.pop("VERTEX_LOCATION", None)
+        result = _check_vertex_ai_ready("vertex_ai/claude-opus-4-6")
+        assert result is not None
+        assert "VERTEX_PROJECT" in result
+
+    @patch.dict(os.environ, {"VERTEX_PROJECT": "my-project"}, clear=True)
+    def test_missing_vertex_location(self):
+        from agent.main import _check_vertex_ai_ready
+        os.environ.pop("VERTEX_LOCATION", None)
+        result = _check_vertex_ai_ready("vertex_ai/claude-opus-4-6")
+        assert result is not None
+        assert "VERTEX_LOCATION" in result
+
+    @patch.dict(os.environ, {"VERTEX_PROJECT": "my-project", "VERTEX_LOCATION": "us-east5"})
+    def test_all_env_vars_set(self):
+        from agent.main import _check_vertex_ai_ready
+        result = _check_vertex_ai_ready("vertex_ai/claude-opus-4-6")
+        if result is not None:
+            assert "google-cloud-aiplatform" in result
