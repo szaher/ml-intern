@@ -51,6 +51,7 @@ litellm.drop_params = True
 # model supported by any HF inference provider.
 SUGGESTED_MODELS = [
     {"id": "anthropic/claude-opus-4-6", "label": "Claude Opus 4.6"},
+    {"id": "vertex_ai/claude-opus-4-6", "label": "Claude Opus 4.6 (Vertex AI)"},
     {"id": "huggingface/fireworks-ai/MiniMaxAI/MiniMax-M2.5", "label": "MiniMax M2.5"},
     {"id": "huggingface/novita/moonshotai/kimi-k2.5", "label": "Kimi K2.5"},
     {"id": "huggingface/novita/zai-org/glm-5", "label": "GLM 5"},
