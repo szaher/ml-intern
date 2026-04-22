@@ -59,3 +59,44 @@ class TestVertexStartupValidation:
         result = _check_vertex_ai_ready("vertex_ai/claude-opus-4-6")
         if result is not None:
             assert "google-cloud-aiplatform" in result
+
+
+class TestVertexTokenMap:
+    def test_vertex_opus_context_window(self):
+        from agent.core.session import _get_max_tokens_safe
+        assert _get_max_tokens_safe("vertex_ai/claude-opus-4-6") == 200_000
+
+    def test_vertex_sonnet_context_window(self):
+        from agent.core.session import _get_max_tokens_safe
+        assert _get_max_tokens_safe("vertex_ai/claude-sonnet-4-5-20250929") == 200_000
+
+    def test_vertex_haiku_context_window(self):
+        from agent.core.session import _get_max_tokens_safe
+        assert _get_max_tokens_safe("vertex_ai/claude-haiku-3-5-20241022") == 200_000
+
+    def test_anthropic_opus_unchanged(self):
+        from agent.core.session import _get_max_tokens_safe
+        assert _get_max_tokens_safe("anthropic/claude-opus-4-6") == 200_000
+
+
+class TestVertexResearchFallback:
+    def test_vertex_model_falls_back_to_vertex_sonnet(self):
+        from agent.tools.research_tool import _get_research_model
+        result = _get_research_model("vertex_ai/claude-opus-4-6")
+        assert result == "vertex_ai/claude-sonnet-4-5-20250929"
+
+    def test_vertex_sonnet_stays_vertex_sonnet(self):
+        from agent.tools.research_tool import _get_research_model
+        result = _get_research_model("vertex_ai/claude-sonnet-4-5-20250929")
+        assert result == "vertex_ai/claude-sonnet-4-5-20250929"
+
+    def test_anthropic_fallback_unchanged(self):
+        from agent.tools.research_tool import _get_research_model
+        result = _get_research_model("anthropic/claude-opus-4-6")
+        assert result == "anthropic/claude-sonnet-4-6"
+
+    def test_huggingface_fallback_unchanged(self):
+        from agent.tools.research_tool import _get_research_model
+        model = "huggingface/fireworks-ai/MiniMaxAI/MiniMax-M2.5"
+        result = _get_research_model(model)
+        assert result == model
