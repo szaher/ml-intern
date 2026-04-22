@@ -43,6 +43,13 @@ def _resolve_hf_router_params(
          resolved from env / huggingface-cli login / cached token file.
       3. HF_TOKEN env — belt-and-suspenders fallback for CLI users.
     """
+    if model_name.startswith("vertex_ai/"):
+        return {
+            "model": model_name,
+            "vertex_project": os.environ.get("VERTEX_PROJECT"),
+            "vertex_location": os.environ.get("VERTEX_LOCATION"),
+        }
+
     if not model_name.startswith("huggingface/"):
         return {"model": model_name}
 

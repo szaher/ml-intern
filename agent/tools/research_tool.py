@@ -217,6 +217,13 @@ def _resolve_llm_params(
     model_name: str, session_hf_token: str | None = None
 ) -> dict:
     """Build LiteLLM kwargs, reusing the HF router logic from agent_loop."""
+    if model_name.startswith("vertex_ai/"):
+        return {
+            "model": model_name,
+            "vertex_project": os.environ.get("VERTEX_PROJECT"),
+            "vertex_location": os.environ.get("VERTEX_LOCATION"),
+        }
+
     if not model_name.startswith("huggingface/"):
         return {"model": model_name}
 
