@@ -42,9 +42,14 @@ dev = [
     "pytest>=9.0.2",
 ]
 
-# All dependencies (eval + dev)
+# Vertex AI provider support
+vertex = [
+    "google-cloud-aiplatform>=1.38.0",
+]
+
+# All dependencies (eval + dev + vertex)
 all = [
-    "hf-agent[eval,dev]",
+    "hf-agent[eval,dev,vertex]",
 ]
 
 [project.scripts]
