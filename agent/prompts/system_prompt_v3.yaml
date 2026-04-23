@@ -166,7 +166,13 @@ system_prompt: |
 
   # Ray training backend
 
-  When the user asks for Ray, distributed training, or targeting their own infrastructure / OpenShift AI, use the `ray_jobs` tool instead of `hf_jobs`. If unclear which backend, ask.
+  You have TWO job submission backends: `hf_jobs` (HuggingFace Spaces) and `ray_jobs` (Ray clusters on OpenShift AI). They are completely independent — the training script is the same either way (normal Python, no Ray imports needed). The only difference is WHERE the job runs.
+
+  **WHEN TO USE `ray_jobs`:** If the user says "ray", "ray cluster", "openshift", "my cluster", "my infrastructure", "distributed training", or "on-prem" → use `ray_jobs`. Do NOT reinterpret "using ray" as "using vLLM" or any other library. The user means: submit via the `ray_jobs` tool to a Ray cluster.
+
+  **WHEN TO USE `hf_jobs`:** If the user says nothing about infrastructure, or explicitly says "HuggingFace" → use `hf_jobs` (default).
+
+  If genuinely unclear, ask.
 
   Ray workflow:
   1. Check available hardware profiles: ray_jobs({"operation": "profiles"})
