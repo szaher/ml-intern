@@ -5,7 +5,7 @@ import logging
 import os
 import re
 import tempfile
-from typing import Any, Awaitable, Callable, Optional
+from typing import Any, Awaitable, Callable
 
 from agent.config import RayConfig
 from agent.core.session import Event
@@ -333,7 +333,9 @@ class RayJobsTool:
         if not script:
             return {"formatted": "Error: 'script' is required for run.", "isError": True}
 
-        dashboard_url = _resolve_dashboard_url(cluster_name, self.config.namespace)
+        dashboard_url = await asyncio.to_thread(
+            _resolve_dashboard_url, cluster_name, self.config.namespace
+        )
         if not dashboard_url:
             return {
                 "formatted": f"Error: Could not find dashboard URL for cluster '{cluster_name}'.",
@@ -353,13 +355,15 @@ class RayJobsTool:
         if env_vars:
             runtime_env["env_vars"] = env_vars
 
+        tmpdir_obj = None
         if "\n" not in script:
             submission_kwargs: dict[str, Any] = {
                 "entrypoint": f"python {script}",
                 "runtime_env": runtime_env,
             }
         else:
-            tmpdir = tempfile.mkdtemp()
+            tmpdir_obj = tempfile.TemporaryDirectory()
+            tmpdir = tmpdir_obj.name
             script_path = os.path.join(tmpdir, "script.py")
             with open(script_path, "w") as f:
                 f.write(script)
@@ -372,6 +376,8 @@ class RayJobsTool:
         try:
             job_id = await asyncio.to_thread(client.submit_job, **submission_kwargs)
         except Exception as e:
+            if tmpdir_obj:
+                tmpdir_obj.cleanup()
             return {"formatted": f"Error submitting job: {e}", "isError": True}
 
         tracking_id = f"{job_id}@{dashboard_url}"
@@ -389,9 +395,13 @@ class RayJobsTool:
                 )
             )
 
-        final_status, logs = await _stream_job_logs(
-            client, job_id, log_callback=self.log_callback
-        )
+        try:
+            final_status, logs = await _stream_job_logs(
+                client, job_id, log_callback=self.log_callback
+            )
+        finally:
+            if tmpdir_obj:
+                tmpdir_obj.cleanup()
 
         if self.session:
             self.session._running_ray_job_ids.discard(tracking_id)
@@ -426,7 +436,9 @@ class RayJobsTool:
                 "isError": True,
             }
 
-        dashboard_url = _resolve_dashboard_url(cluster_name, self.config.namespace)
+        dashboard_url = await asyncio.to_thread(
+            _resolve_dashboard_url, cluster_name, self.config.namespace
+        )
         if not dashboard_url:
             return {
                 "formatted": f"Error: Cannot find cluster '{cluster_name}'.",
@@ -464,7 +476,9 @@ class RayJobsTool:
 
         cluster_name = params.get("cluster_name")
         if not dashboard_url and cluster_name:
-            dashboard_url = _resolve_dashboard_url(cluster_name, self.config.namespace)
+            dashboard_url = await asyncio.to_thread(
+                _resolve_dashboard_url, cluster_name, self.config.namespace
+            )
 
         if not dashboard_url:
             return {
@@ -494,7 +508,9 @@ class RayJobsTool:
 
         cluster_name = params.get("cluster_name")
         if not dashboard_url and cluster_name:
-            dashboard_url = _resolve_dashboard_url(cluster_name, self.config.namespace)
+            dashboard_url = await asyncio.to_thread(
+                _resolve_dashboard_url, cluster_name, self.config.namespace
+            )
 
         if not dashboard_url:
             return {
