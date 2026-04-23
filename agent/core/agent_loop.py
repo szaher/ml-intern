@@ -134,6 +134,12 @@ def _needs_approval(
 
         return True
 
+    if tool_name == "ray_jobs":
+        operation = tool_args.get("operation", "")
+        if operation in ("cluster up", "run", "cluster down"):
+            return True
+        return False
+
     # Check for file upload operations (hf_private_repos or other tools)
     if tool_name == "hf_private_repos":
         operation = tool_args.get("operation", "")
@@ -241,6 +247,32 @@ async def _compact_and_notify(session: Session) -> None:
         )
 
 
+async def _cancel_ray_jobs(session: Session) -> None:
+    """Cancel running Ray jobs on interrupt."""
+    ray_job_ids = list(session._running_ray_job_ids)
+    if not ray_job_ids:
+        return
+    try:
+        from ray.job_submission import JobSubmissionClient
+    except ImportError:
+        logger.warning("ray not installed — cannot cancel Ray jobs")
+        session._running_ray_job_ids.clear()
+        return
+
+    for job_id in ray_job_ids:
+        try:
+            parts = job_id.split("@", 1)
+            raw_id = parts[0]
+            dashboard = parts[1] if len(parts) > 1 else None
+            if dashboard:
+                client = JobSubmissionClient(dashboard)
+                await asyncio.to_thread(client.stop_job, raw_id)
+                logger.info("Cancelled Ray job %s on interrupt", raw_id)
+        except Exception as e:
+            logger.warning("Failed to cancel Ray job %s: %s", job_id, e)
+    session._running_ray_job_ids.clear()
+
+
 async def _cleanup_on_cancel(session: Session) -> None:
     """Kill sandbox processes and cancel HF jobs when the user interrupts."""
     # Kill active sandbox processes
@@ -265,6 +297,9 @@ async def _cleanup_on_cancel(session: Session) -> None:
             except Exception as e:
                 logger.warning("Failed to cancel HF job %s: %s", job_id, e)
         session._running_job_ids.clear()
+
+    # Cancel running Ray jobs
+    await _cancel_ray_jobs(session)
 
 
 @dataclass

@@ -18,6 +18,13 @@ from pydantic import BaseModel
 MCPServerConfig = Union[StdioMCPServer, RemoteMCPServer]
 
 
+class RayConfig(BaseModel):
+    namespace: str = "default"
+    image: str | None = None
+    default_num_workers: int = 1
+    default_gpu_per_worker: int = 1
+
+
 class Config(BaseModel):
     """Configuration manager"""
 
@@ -32,6 +39,9 @@ class Config(BaseModel):
     # Permission control parameters
     confirm_cpu_jobs: bool = True
     auto_file_upload: bool = False
+
+    # Ray/CodeFlare cluster configuration
+    ray: RayConfig | None = None
 
 
 def substitute_env_vars(obj: Any) -> Any:

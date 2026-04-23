@@ -47,9 +47,14 @@ vertex = [
     "google-cloud-aiplatform>=1.38.0",
 ]
 
-# All dependencies (eval + dev + vertex)
+# Ray/CodeFlare cluster support
+ray = [
+    "codeflare-sdk>=0.23.0",
+]
+
+# All dependencies (eval + dev + vertex + ray)
 all = [
-    "hf-agent[eval,dev,vertex]",
+    "hf-agent[eval,dev,vertex,ray]",
 ]
 
 [project.scripts]
@@ -61,6 +66,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["agent*"]
+
+[tool.pytest.ini_options]
+anyio_mode = "strict"
 
 [tool.uv]
 package = true
