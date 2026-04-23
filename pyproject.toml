@@ -67,5 +67,8 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["agent*"]
 
+[tool.pytest.ini_options]
+anyio_mode = "strict"
+
 [tool.uv]
 package = true
