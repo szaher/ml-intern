@@ -95,15 +95,15 @@ class TestVertexTokenMap:
 
 
 class TestVertexResearchFallback:
-    def test_vertex_model_falls_back_to_vertex_sonnet(self):
+    def test_vertex_model_uses_same_model_for_research(self):
         from agent.tools.research_tool import _get_research_model
         result = _get_research_model("vertex_ai/claude-opus-4-6")
-        assert result == "vertex_ai/claude-sonnet-4-6-20250514"
+        assert result == "vertex_ai/claude-opus-4-6"
 
     def test_vertex_sonnet_stays_vertex_sonnet(self):
         from agent.tools.research_tool import _get_research_model
-        result = _get_research_model("vertex_ai/claude-sonnet-4-6-20250514")
-        assert result == "vertex_ai/claude-sonnet-4-6-20250514"
+        result = _get_research_model("vertex_ai/claude-sonnet-4-6")
+        assert result == "vertex_ai/claude-sonnet-4-6"
 
     def test_anthropic_fallback_unchanged(self):
         from agent.tools.research_tool import _get_research_model

@@ -1,0 +1,146 @@
+apiVersion: ray.io/v1
+kind: RayCluster
+metadata:
+  name: gemma4-mathvista
+  namespace: ml-intern
+  labels:
+    controller-tools.k8s.io: "1.0"
+    ray.io/cluster: gemma4-mathvista
+spec:
+  enableInTreeAutoscaling: false
+  headGroupSpec:
+    enableIngress: true
+    rayStartParams:
+      block: "true"
+      dashboard-host: "0.0.0.0"
+      num-gpus: "0"
+      resources: '"{}"'
+    serviceType: ClusterIP
+    template:
+      spec:
+        containers:
+        - name: ray-head
+          image: quay.io/paoconno/ray:2.54.1-py312-cu128
+          imagePullPolicy: Always
+          env:
+          - name: RAY_USAGE_STATS_ENABLED
+            value: "0"
+          - name: HF_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: hf-token
+                key: HF_TOKEN
+          ports:
+          - containerPort: 6379
+            name: gcs
+            protocol: TCP
+          - containerPort: 8265
+            name: dashboard
+            protocol: TCP
+          - containerPort: 10001
+            name: client
+            protocol: TCP
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4G
+            limits:
+              cpu: "4"
+              memory: 8G
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "ray stop"]
+          volumeMounts:
+          - mountPath: /etc/pki/tls/certs/odh-trusted-ca-bundle.crt
+            name: odh-trusted-ca-cert
+            subPath: odh-trusted-ca-bundle.crt
+          - mountPath: /etc/ssl/certs/odh-trusted-ca-bundle.crt
+            name: odh-trusted-ca-cert
+            subPath: odh-trusted-ca-bundle.crt
+          - mountPath: /etc/pki/tls/certs/odh-ca-bundle.crt
+            name: odh-ca-cert
+            subPath: odh-ca-bundle.crt
+          - mountPath: /etc/ssl/certs/odh-ca-bundle.crt
+            name: odh-ca-cert
+            subPath: odh-ca-bundle.crt
+        volumes:
+        - name: odh-trusted-ca-cert
+          configMap:
+            name: odh-trusted-ca-bundle
+            optional: true
+            items:
+            - key: ca-bundle.crt
+              path: odh-trusted-ca-bundle.crt
+        - name: odh-ca-cert
+          configMap:
+            name: odh-trusted-ca-bundle
+            optional: true
+            items:
+            - key: odh-ca-bundle.crt
+              path: odh-ca-bundle.crt
+  workerGroupSpecs:
+  - groupName: gpu-worker
+    replicas: 1
+    minReplicas: 1
+    maxReplicas: 1
+    numOfHosts: 1
+    rayStartParams:
+      block: "true"
+      num-gpus: "1"
+      resources: '"{}"'
+    template:
+      spec:
+        containers:
+        - name: machine-learning
+          image: quay.io/paoconno/ray:2.54.1-py312-cu128
+          imagePullPolicy: Always
+          env:
+          - name: RAY_USAGE_STATS_ENABLED
+            value: "0"
+          - name: HF_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: hf-token
+                key: HF_TOKEN
+          resources:
+            requests:
+              cpu: "8"
+              memory: 30G
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "12"
+              memory: 40G
+              nvidia.com/gpu: "1"
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "ray stop"]
+          volumeMounts:
+          - mountPath: /etc/pki/tls/certs/odh-trusted-ca-bundle.crt
+            name: odh-trusted-ca-cert
+            subPath: odh-trusted-ca-bundle.crt
+          - mountPath: /etc/ssl/certs/odh-trusted-ca-bundle.crt
+            name: odh-trusted-ca-cert
+            subPath: odh-trusted-ca-bundle.crt
+          - mountPath: /etc/pki/tls/certs/odh-ca-bundle.crt
+            name: odh-ca-cert
+            subPath: odh-ca-bundle.crt
+          - mountPath: /etc/ssl/certs/odh-ca-bundle.crt
+            name: odh-ca-cert
+            subPath: odh-ca-bundle.crt
+        volumes:
+        - name: odh-trusted-ca-cert
+          configMap:
+            name: odh-trusted-ca-bundle
+            optional: true
+            items:
+            - key: ca-bundle.crt
+              path: odh-trusted-ca-bundle.crt
+        - name: odh-ca-cert
+          configMap:
+            name: odh-trusted-ca-bundle
+            optional: true
+            items:
+            - key: odh-ca-bundle.crt
+              path: odh-ca-bundle.crt

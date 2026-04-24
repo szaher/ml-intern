@@ -249,7 +249,7 @@ def _resolve_llm_params(
 def _get_research_model(main_model: str) -> str:
     """Pick a cheaper model for research based on the main model."""
     if main_model.startswith("vertex_ai/"):
-        return "vertex_ai/claude-sonnet-4-6-20250514"
+        return main_model
     if "anthropic/" in main_model:
         return "anthropic/claude-sonnet-4-6"
     return main_model
