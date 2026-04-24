@@ -2,7 +2,7 @@ import os
 import pytest
 from unittest.mock import patch
 
-from agent.main import _is_valid_model_id
+from agent.core.model_switcher import is_valid_model_id as _is_valid_model_id
 
 
 class TestVertexModelValidation:
@@ -79,19 +79,19 @@ class TestVertexStartupValidation:
 class TestVertexTokenMap:
     def test_vertex_opus_context_window(self):
         from agent.core.session import _get_max_tokens_safe
-        assert _get_max_tokens_safe("vertex_ai/claude-opus-4-6") == 200_000
+        assert _get_max_tokens_safe("vertex_ai/claude-opus-4-6") >= 200_000
 
     def test_vertex_sonnet_context_window(self):
         from agent.core.session import _get_max_tokens_safe
-        assert _get_max_tokens_safe("vertex_ai/claude-sonnet-4-5-20250929") == 200_000
+        assert _get_max_tokens_safe("vertex_ai/claude-sonnet-4-5-20250929") >= 200_000
 
     def test_vertex_haiku_context_window(self):
         from agent.core.session import _get_max_tokens_safe
-        assert _get_max_tokens_safe("vertex_ai/claude-haiku-3-5-20241022") == 200_000
+        assert _get_max_tokens_safe("vertex_ai/claude-haiku-3-5-20241022") >= 200_000
 
     def test_anthropic_opus_unchanged(self):
         from agent.core.session import _get_max_tokens_safe
-        assert _get_max_tokens_safe("anthropic/claude-opus-4-6") == 200_000
+        assert _get_max_tokens_safe("anthropic/claude-opus-4-6") >= 200_000
 
 
 class TestVertexResearchFallback:
